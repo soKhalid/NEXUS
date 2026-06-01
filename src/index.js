@@ -50,8 +50,7 @@ Respond ONLY with JSON: { "display": "max 8 words", "full": "max 2 sentences" }`
       });
       const parsed = JSON.parse(answer.content[0].text.replace(/```json|```/g, '').trim());
       display = parsed.display;
-      full = parsed.full;
-
+full = parsed.full.replace(/<cite[^>]*>|<\/cite>/g, '').trim();
     } else if (mode === 'research') {
   const research = await client.messages.create({
     model: 'claude-sonnet-4-20250514',
