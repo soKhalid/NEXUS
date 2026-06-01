@@ -53,27 +53,33 @@ Respond ONLY with JSON: { "display": "max 8 words", "full": "max 2 sentences" }`
       full = parsed.full;
 
     } else if (mode === 'research') {
-      // Web search — let Claude search and summarize
-      const research = await client.messages.create({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1024,
-        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
-        system: `You are NEXUS on smart glasses. Search for the answer, then respond ONLY with JSON:
+  const research = await client.messages.create({
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 1024,
+    tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+    system: `You are NEXUS on smart glasses. Search for the answer, then respond ONLY with JSON:
 { "display": "max 8 words for glasses screen", "full": "max 2 sentences with the real answer" }
 No preamble, no markdown, just the JSON.`,
-        messages: [{ role: 'user', content: transcript }],
-      });
+    messages: [{ role: 'user', content: transcript }],
+  });
 
-      // Extract the final text block after tool use
-      const textBlock = research.content.filter(b => b.type === 'text').pop();
-      if (textBlock) {
-        const parsed = JSON.parse(textBlock.text.replace(/```json|```/g, '').trim());
-        display = parsed.display;
-        full = parsed.full;
-      } else {
-        display = 'Search complete';
-        full = 'Could not extract result.';
-      }
+  console.log('RESEARCH BLOCKS:', JSON.stringify(research.content, null, 2));
+
+  const textBlock = research.content.filter(b => b.type === 'text').pop();
+  if (textBlock) {
+    try {
+      const parsed = JSON.parse(textBlock.text.replace(/```json|```/g, '').trim());
+      display = parsed.display;
+      full = parsed.full;
+    } catch(e) {
+      console.log('RAW TEXT:', textBlock.text);
+      display = textBlock.text.slice(0, 60);
+      full = textBlock.text;
+    }
+  } else {
+    display = 'Search complete';
+    full = 'Could not extract result.';
+  }
 
     } else if (mode === 'agent') {
       // Placeholder for now
